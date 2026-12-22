@@ -2,8 +2,7 @@ package com.hyalurion.sim.info.ui.screens
 
 import android.annotation.SuppressLint
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,19 +39,21 @@ import com.hyalurion.sim.info.R
 import com.hyalurion.sim.info.data.CellIdentityInfo
 import com.hyalurion.sim.info.data.SimInfo
 import com.hyalurion.sim.info.data.SimInfoManager
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -71,6 +71,9 @@ fun SimInfoScreen(
     var error by remember { mutableStateOf<String?>(null) }
 
     val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberLayerBackdrop()
+    val editIcon = remember { MiuixIcons.Symbol.Edit.toImageVector() }
+    val settingsIcon = remember { MiuixIcons.Symbol.Settings.toImageVector() }
 
     LaunchedEffect(Unit) {
         if (!hasPermission) {
@@ -102,23 +105,24 @@ fun SimInfoScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = stringResource(R.string.app_name),
                 largeTitle = stringResource(R.string.app_name),
+                backdrop = backdrop,
                 navigationIcon = {},
                 actions = {
-                    IconButton(onClick = onNavigateToCarrierModifier) {
+                    GlassIconButton(onClick = onNavigateToCarrierModifier) {
                         Icon(
-                            imageVector = MiuixIcons.Edit,
+                            imageVector = editIcon,
                             contentDescription = stringResource(R.string.carrier_modifier_title),
-                            tint = MiuixTheme.colorScheme.onBackground
+                            tint = MiuixTheme.colorScheme.onSurface
                         )
                     }
-                    IconButton(onClick = onNavigateToSettings) {
+                    GlassIconButton(onClick = onNavigateToSettings) {
                         Icon(
-                            imageVector = MiuixIcons.Settings,
+                            imageVector = settingsIcon,
                             contentDescription = stringResource(R.string.tab_settings),
-                            tint = MiuixTheme.colorScheme.onBackground
+                            tint = MiuixTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -126,11 +130,13 @@ fun SimInfoScreen(
             )
         }
     ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp)
-        ) {
+        Box(modifier = Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MiuixTheme.colorScheme.surface)
+                    .padding(horizontal = 24.dp)
+            ) {
             when {
                 isLoading -> {
                     Column(
@@ -165,7 +171,7 @@ fun SimInfoScreen(
                         Spacer(modifier = Modifier.height(24.dp))
 
                         if (!hasPermission) {
-                            Card(
+                            GlassCard(
                                 onClick = onRequestPermission,
                                 showIndication = true,
                                 pressFeedbackType = PressFeedbackType.Sink
@@ -204,6 +210,7 @@ fun SimInfoScreen(
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -238,7 +245,7 @@ private fun SimInfoCard(simInfo: SimInfo, slotIndex: Int) {
             }
         }
 
-        Card(
+        GlassCard(
             modifier = Modifier.fillMaxWidth(),
             insideMargin = PaddingValues(16.dp)
         ) {
@@ -511,25 +518,18 @@ private fun buildInfoRows(items: List<InfoItem>, columns: Int): List<List<InfoIt
 private fun InfoTile(item: InfoItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val copyValue = item.copyValue
-    val clickModifier = if (copyValue != null) {
-        Modifier.clickable { copyToClipboard(context, copyValue) }
-    } else {
-        Modifier
-    }
 
-    Surface(
+    GlassCard(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MiuixTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MiuixTheme.colorScheme.onSurfaceContainerHighest,
-        // surfaceContainerHigh equals surfaceContainer in dark mode; the outline keeps cells visible.
-        border = BorderStroke(1.dp, MiuixTheme.colorScheme.outline)
+        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        pressFeedbackType = PressFeedbackType.Sink,
+        showIndication = copyValue != null,
+        onClick = copyValue?.let { value ->
+            { copyToClipboard(context, value) }
+        }
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(clickModifier)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.Center
         ) {
             Text(
@@ -552,7 +552,7 @@ private fun InfoTile(item: InfoItem, modifier: Modifier = Modifier) {
                     color = if (item.isUnavailable) {
                         MiuixTheme.colorScheme.onSurfaceContainerVariant
                     } else {
-                        MiuixTheme.colorScheme.onSurfaceContainerHighest
+                        MiuixTheme.colorScheme.onSurfaceContainer
                     },
                     maxLines = if (item.fullWidth) 2 else 1,
                     overflow = TextOverflow.Ellipsis
@@ -561,7 +561,7 @@ private fun InfoTile(item: InfoItem, modifier: Modifier = Modifier) {
                 if (copyValue != null) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
-                        imageVector = MiuixIcons.Copy,
+                        imageVector = remember { MiuixIcons.Symbol.Copy.toImageVector() },
                         contentDescription = "Copy",
                         modifier = Modifier.size(14.dp),
                         tint = MiuixTheme.colorScheme.onSurfaceContainerVariant

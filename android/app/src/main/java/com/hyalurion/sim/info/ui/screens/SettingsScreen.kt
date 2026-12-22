@@ -1,6 +1,7 @@
 package com.hyalurion.sim.info.ui.screens
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,16 +24,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import com.hyalurion.sim.info.R
 import com.hyalurion.sim.info.data.ThemeManager
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @SuppressLint("LocalContextGetResourceValueCall")
@@ -49,6 +53,8 @@ fun SettingsScreen(
     val themeManager = remember { ThemeManager(context) }
     
     val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberLayerBackdrop()
+    val backIcon = remember { MiuixIcons.Symbol.Back.toImageVector() }
     
     val languageOptions = listOf(
         stringResource(id = R.string.language_follow_system),
@@ -81,15 +87,16 @@ fun SettingsScreen(
     
     Scaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = stringResource(id = R.string.tab_settings),
                 largeTitle = stringResource(id = R.string.tab_settings),
+                backdrop = backdrop,
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
-                            imageVector = MiuixIcons.Back,
+                            imageVector = backIcon,
                             contentDescription = "Back",
-                            tint = MiuixTheme.colorScheme.onBackground
+                            tint = MiuixTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -97,6 +104,16 @@ fun SettingsScreen(
             )
         }
     ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .layerBackdrop(backdrop)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MiuixTheme.colorScheme.surface)
+            ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -117,10 +134,11 @@ fun SettingsScreen(
                 Card(
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
-                    OverlayDropdownPreference(
+                    GlassDropdownPreference(
                         title = stringResource(id = R.string.language_settings),
                         items = languageOptions,
                         selectedIndex = selectedLanguageIndex,
+                        backdrop = backdrop,
                         onSelectedIndexChange = { index ->
                             selectedLanguageIndex = index
                             val languageCode = languageCodes[index]
@@ -128,10 +146,11 @@ fun SettingsScreen(
                             Toast.makeText(context, context.getString(R.string.language_switched, languageOptions[index]), Toast.LENGTH_SHORT).show()
                         }
                     )
-                    OverlayDropdownPreference(
+                    GlassDropdownPreference(
                         title = stringResource(id = R.string.theme_settings),
                         items = themeOptions,
                         selectedIndex = selectedThemeIndex,
+                        backdrop = backdrop,
                         onSelectedIndexChange = { index ->
                             selectedThemeIndex = index
                             val themeCode = themeCodes[index]
@@ -184,6 +203,8 @@ fun SettingsScreen(
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant
                     )
                 }
+            }
+        }
             }
         }
     }

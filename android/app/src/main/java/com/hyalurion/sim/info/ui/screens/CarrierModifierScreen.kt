@@ -3,7 +3,9 @@ package com.hyalurion.sim.info.ui.screens
 import android.annotation.SuppressLint
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,13 +43,16 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @SuppressLint("LocalContextGetResourceValueCall")
@@ -56,17 +63,19 @@ fun CarrierModifierScreen(
     val context = LocalContext.current
     val shizukuState by ShizukuManager.state.collectAsState()
     val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberLayerBackdrop()
+    val backIcon = remember { MiuixIcons.Symbol.Back.toImageVector() }
 
     var simCards by remember { mutableStateOf<List<SimCardInfo>>(emptyList()) }
     var selectedSimIndex by remember { mutableIntStateOf(0) }
     var refreshTrigger by remember { mutableIntStateOf(0) }
 
     var selectedCountryIndex by remember { mutableIntStateOf(0) }
-    var customCountryCode by remember { mutableStateOf("") }
+    val countryTextFieldState = rememberTextFieldState()
     var isCustomCountry by remember { mutableStateOf(false) }
 
     var selectedCarrierIndex by remember { mutableIntStateOf(0) }
-    var customCarrierName by remember { mutableStateOf("") }
+    val carrierTextFieldState = rememberTextFieldState()
     var isCustomCarrier by remember { mutableStateOf(false) }
 
     LaunchedEffect(shizukuState, refreshTrigger) {
@@ -91,14 +100,15 @@ fun CarrierModifierScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = stringResource(R.string.carrier_modifier_title),
+                backdrop = backdrop,
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
-                            imageVector = MiuixIcons.Back,
+                            imageVector = backIcon,
                             contentDescription = "Back",
-                            tint = MiuixTheme.colorScheme.onBackground
+                            tint = MiuixTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -106,6 +116,16 @@ fun CarrierModifierScreen(
             )
         }
     ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .layerBackdrop(backdrop)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MiuixTheme.colorScheme.surface)
+            ) {
         when (shizukuState) {
             ShizukuManager.ShizukuState.READY -> {
                 if (simCards.isEmpty()) {
@@ -142,10 +162,11 @@ fun CarrierModifierScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         SmallTitle(text = stringResource(R.string.carrier_modifier_sim_select))
                         Card {
-                            OverlayDropdownPreference(
+                            GlassDropdownPreference(
                                 title = stringResource(R.string.carrier_modifier_sim_card),
                                 items = simOptions,
                                 selectedIndex = selectedSimIndex,
+                                backdrop = backdrop,
                                 onSelectedIndexChange = { selectedSimIndex = it }
                             )
                         }
@@ -177,10 +198,11 @@ fun CarrierModifierScreen(
                         item {
                             SmallTitle(text = stringResource(R.string.carrier_modifier_country_code))
                             Card {
-                                OverlayDropdownPreference(
+                                GlassDropdownPreference(
                                     title = stringResource(R.string.carrier_modifier_select_country),
                                     items = countryOptions,
                                     selectedIndex = selectedCountryIndex,
+                                    backdrop = backdrop,
                                     onSelectedIndexChange = { index ->
                                         selectedCountryIndex = index
                                         isCustomCountry = index == countryOptions.size - 1
@@ -188,11 +210,16 @@ fun CarrierModifierScreen(
                                 )
                                 if (isCustomCountry) {
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    TextField(
-                                        value = customCountryCode,
-                                        onValueChange = {
-                                            if (it.length <= 2 && it.all { char -> char.isLetter() }) {
-                                                customCountryCode = it.uppercase()
+                                    GlassTextField(
+                                        state = countryTextFieldState,
+                                        inputTransformation = InputTransformation {
+                                            val sanitized = asCharSequence()
+                                                .filter { char -> char.isLetter() }
+                                                .take(2)
+                                                .toString()
+                                                .uppercase()
+                                            if (sanitized != asCharSequence().toString()) {
+                                                replace(0, length, sanitized)
                                             }
                                         },
                                         label = stringResource(R.string.carrier_modifier_custom_country_hint),
@@ -205,23 +232,20 @@ fun CarrierModifierScreen(
                         item {
                             SmallTitle(text = stringResource(R.string.carrier_modifier_carrier_name))
                             Card {
-                                OverlayDropdownPreference(
+                                GlassDropdownPreference(
                                     title = stringResource(R.string.carrier_modifier_select_carrier),
                                     items = carrierOptions,
                                     selectedIndex = selectedCarrierIndex,
+                                    backdrop = backdrop,
                                     onSelectedIndexChange = { index ->
                                         selectedCarrierIndex = index
                                         isCustomCarrier = index == carrierOptions.size - 1
-                                        if (!isCustomCarrier) {
-                                            customCarrierName = PresetCarriers.presets.getOrNull(index)?.displayName.orEmpty()
-                                        }
                                     }
                                 )
                                 if (isCustomCarrier) {
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    TextField(
-                                        value = customCarrierName,
-                                        onValueChange = { customCarrierName = it },
+                                    GlassTextField(
+                                        state = carrierTextFieldState,
                                         label = stringResource(R.string.carrier_modifier_custom_carrier_hint),
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -252,8 +276,8 @@ fun CarrierModifierScreen(
                                             selectedCarrierIndex = 0
                                             isCustomCountry = false
                                             isCustomCarrier = false
-                                            customCountryCode = ""
-                                            customCarrierName = ""
+                                            countryTextFieldState.edit { replace(0, length, "") }
+                                            carrierTextFieldState.edit { replace(0, length, "") }
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(),
@@ -264,12 +288,12 @@ fun CarrierModifierScreen(
                                 Button(
                                     onClick = {
                                         val countryCode = if (isCustomCountry) {
-                                            customCountryCode.takeIf { it.length == 2 }
+                                            countryTextFieldState.text.toString().takeIf { it.length == 2 }
                                         } else {
                                             CountryPresets.countries.getOrNull(selectedCountryIndex)?.code
                                         }
                                         val carrierName = if (isCustomCarrier) {
-                                            customCarrierName.takeIf { it.isNotEmpty() }
+                                            carrierTextFieldState.text.toString().takeIf { it.isNotEmpty() }
                                         } else {
                                             PresetCarriers.presets.getOrNull(selectedCarrierIndex)?.displayName
                                         }
@@ -306,6 +330,8 @@ fun CarrierModifierScreen(
                     paddingValues = paddingValues,
                     onRequestPermission = { ShizukuManager.requestPermission() }
                 )
+            }
+        }
             }
         }
     }

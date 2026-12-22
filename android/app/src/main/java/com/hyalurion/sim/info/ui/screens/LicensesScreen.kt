@@ -1,6 +1,8 @@
 package com.hyalurion.sim.info.ui.screens
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,16 +31,20 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
@@ -48,19 +54,22 @@ fun LicensesScreen(
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberLayerBackdrop()
+    val backIcon = remember { MiuixIcons.Symbol.Back.toImageVector() }
     var selectedLicense by remember { mutableStateOf<com.hyalurion.sim.info.data.LicenseInfo?>(null) }
     var showDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = stringResource(id = R.string.licenses_title),
+                backdrop = backdrop,
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
-                            imageVector = MiuixIcons.Back,
+                            imageVector = backIcon,
                             contentDescription = "Back",
-                            tint = MiuixTheme.colorScheme.onBackground
+                            tint = MiuixTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -68,6 +77,68 @@ fun LicensesScreen(
             )
         }
     ) { paddingValues ->
+        // Composed inside the Scaffold so the dialog host can see its composition locals.
+        selectedLicense?.let { license ->
+            GlassDialog(
+                title = license.name,
+                show = showDialog,
+                backdrop = backdrop,
+                onDismissRequest = { showDialog = false },
+                onDismissFinished = {
+                    selectedLicense = null
+                }
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(400.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = license.version,
+                        style = MiuixTheme.textStyles.body1,
+                        color = MiuixTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = license.license,
+                        style = MiuixTheme.textStyles.body1,
+                        color = MiuixTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = license.licenseText,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    GlassDialogButton(
+                        onClick = {
+                            try {
+                                uriHandler.openUri(license.url)
+                            } catch (_: Exception) {
+                                Toast.makeText(context, context.getString(R.string.open_link_failed), Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        role = GlassDialogButtonRole.Primary,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = "View Source", style = MiuixTheme.textStyles.button)
+                    }
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .layerBackdrop(backdrop)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MiuixTheme.colorScheme.surface)
+            ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -137,53 +208,6 @@ fun LicensesScreen(
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
-    }
-
-    selectedLicense?.let { license ->
-        WindowDialog(
-            title = license.name,
-            show = showDialog,
-            onDismissRequest = { showDialog = false },
-            onDismissFinished = {
-                selectedLicense = null
-            }
-        ) {
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(400.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Text(
-                    text = license.version,
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = license.license,
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = license.licenseText,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                TextButton(
-                    text = "View Source",
-                    onClick = {
-                        try {
-                            uriHandler.openUri(license.url)
-                        } catch (_: Exception) {
-                            Toast.makeText(context, context.getString(R.string.open_link_failed), Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
     }
